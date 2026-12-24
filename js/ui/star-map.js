@@ -25,8 +25,6 @@ export function toggleMap(open = !isMapOpen()) {
 
 const orbits = ORBITS.map(({ width, height }) => `<ellipse class="orbit" rx="${width}" ry="${height}"/>`).join('');
 
-const heightLabel = ({ y }) => y ? `${Math.abs(y)} ${y > 0 ? 'up' : 'down'}` : 'start';
-
 // Everything with this can be clicked, or reached with Tab
 const linkTo = ({ id, name }) => `data-id="${id}" role="button" tabindex="0" aria-label="Fly to ${name}"`;
 
@@ -44,8 +42,7 @@ function drawIsland(place) {
       ${drawStem(place)}
       <path d="M${x - width} ${y}L${x} ${y + place.radius * .85}L${x + width} ${y}Z" fill="${text}"/>
       <ellipse cx="${x}" cy="${y}" rx="${width}" ry="${height}" fill="${main}"/>
-      <text x="${x}" y="${y - height - 9.5}">${place.name}</text>
-      <text class="alt" x="${x}" y="${y - height - 2}">${heightLabel(place)}</text>
+      <text x="${x}" y="${y - height - 4}">${place.name}</text>
     </g>`;
 }
 
@@ -67,7 +64,6 @@ function drawPlanet(place) {
     <ellipse cx="${x}" cy="${y}" rx="${width}" ry="${height}" fill="${main}"/>
     <g class="isle world">
       <text x="${x}" y="${y + height + 13}">${place.name}</text>
-      <text class="alt" x="${x}" y="${y + height + 21}">${heightLabel(place)}</text>
     </g>
     ${stopsOn(place).map(drawPin).join('')}`;
 }
