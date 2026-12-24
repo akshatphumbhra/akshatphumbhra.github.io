@@ -92,17 +92,6 @@
   text-anchor: middle;
 }
 
-.stem {
-  stroke: #6d79c9;
-  stroke-width: 1;
-  stroke-dasharray: 2 2;
-  fill: none;
-}
-
-.foot {
-  fill: #6d79c9;
-}
-
 .isle:hover ellipse,
 .isle:focus-visible ellipse {
   stroke: #fff;
