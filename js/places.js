@@ -54,9 +54,8 @@ export const stops = [
   { id: 'appfolio', name: 'AppFolio', on: 'work', right: -24, away: -12, height: 12 },
   { id: 'quorum', name: 'Quorum', on: 'work', right: 0, away: 20, height: 11 },
   { id: 'conceptum', name: 'Conceptum', on: 'work', right: 24, away: -12, height: 11 },
-  { id: 'stringart', name: 'StringArt', on: 'projects', right: -24, away: -12, height: 11.5 },
-  { id: 'nominations', name: 'Nominations', on: 'projects', right: 0, away: 20, height: 7 },
-  { id: 'oberpoll', name: 'OberPoll', on: 'projects', right: 24, away: -12, height: 6 },
+  { id: 'stringart', name: 'StringArt', on: 'projects', right: -24, away: -6, height: 11.5 },
+  { id: 'oberpoll', name: 'OberPoll', on: 'projects', right: 24, away: -6, height: 6 },
   { id: 'contact', name: 'Contact', on: 'contact', right: 0, away: -4, height: 8 },
 ].map(({ id, name, on, right, away, height }) => {
   const place = findPlace(on);
