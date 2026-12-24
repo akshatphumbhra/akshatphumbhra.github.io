@@ -1,0 +1,244 @@
+/* Everything that floats over the game: header, menu, mini-map, pointer, messages and touch buttons. */
+
+.game,
+.game body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.game #view {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.game header {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  padding: max(20px, env(safe-area-inset-top)) 28px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.game h1 {
+  background: var(--night);
+  border-radius: 99px;
+  padding: 14px 22px;
+}
+
+.game .hud {
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+  background: var(--night);
+  border-radius: 99px;
+  padding: 4px;
+}
+
+.hud button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hud button:hover {
+  background: #303a7d;
+}
+
+.hud button.on {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.game #corner {
+  display: flex;
+  position: fixed;
+  z-index: 2;
+  left: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 14px;
+  background: var(--night);
+  border-radius: 22px;
+  padding: 8px 20px 8px 8px;
+}
+
+#corner {
+  display: none;
+}
+
+#map {
+  display: block;
+  width: 200px;
+  height: 155px;
+  border-radius: 22px;
+  background: var(--night);
+  cursor: pointer;
+}
+
+#corner p {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#open-map,
+#sound {
+  display: block;
+  padding: 0;
+  min-height: 40px;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.game #toast {
+  display: block;
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  top: 96px;
+  transform: translate(-50%, -12px);
+  max-width: calc(100vw - 32px);
+  padding: 12px 22px;
+  border-radius: 99px;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+  text-align: center;
+}
+
+.game #toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.game #guide:not([hidden]) {
+  display: block;
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.game #loading {
+  display: grid;
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  place-content: center;
+  background: var(--night);
+  font: 600 18px Unbounded, sans-serif;
+  transition: opacity .6s, visibility .6s;
+}
+
+.game #loading.gone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#lift button {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--night);
+  font-size: 26px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#lift button:active {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .game header {
+    padding-inline: 14px;
+    justify-content: center;
+  }
+
+  .game h1 {
+    font-size: 15px;
+    padding: 11px 18px;
+  }
+
+  .hud button {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .game #corner {
+    left: 14px;
+    bottom: 14px;
+  }
+
+  .game .reading #corner {
+    display: none;
+  }
+
+  #map {
+    width: 120px;
+    height: 93px;
+    border-radius: 16px;
+  }
+
+  #corner p,
+  #open-map,
+  #sound {
+    font-size: 14px;
+  }
+
+  .game #toast {
+    top: 132px;
+  }
+
+  .game #corner {
+    gap: 10px;
+    padding: 6px 14px 6px 6px;
+  }
+
+  .game .reading #lift {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .game #lift {
+    display: grid;
+    gap: 10px;
+    position: fixed;
+    z-index: 2;
+    right: 16px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}

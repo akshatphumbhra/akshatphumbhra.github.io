@@ -1,0 +1,191 @@
+/* The information card for each stop. */
+
+article {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 16px;
+}
+
+article p {
+  margin-top: 12px;
+}
+
+article .role {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+article ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 12px;
+}
+
+article .kick {
+  margin: 0 40px 6px 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+article .across {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+article .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+article .across + .tags {
+  margin-top: 6px;
+}
+
+.tags li {
+  background: #dfe0f5;
+  border-radius: 99px;
+  padding: 3px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+article li a {
+  display: inline-block;
+  padding: 6px 0;
+  font-weight: 700;
+  color: inherit;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.game main {
+  position: fixed;
+  z-index: 3;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(390px, 40vw);
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.game article {
+  display: none;
+  position: relative;
+  margin: 0;
+  max-height: 72vh;
+  overflow: auto;
+  pointer-events: auto;
+  box-shadow: 0 18px 0 -6px rgba(10, 14, 45, .5);
+}
+
+.game article.show {
+  display: block;
+  animation: rise .35s cubic-bezier(.2, 1.3, .5, 1);
+}
+
+.game h2 {
+  padding-right: 40px;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.game .close {
+  display: block;
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.game .close:hover {
+  background: #dfe0f5;
+}
+
+.game article {
+  padding-bottom: 0;
+}
+
+.game .leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  margin-top: 6px;
+  padding: 12px 0 22px;
+  background: var(--cream);
+}
+
+.game .tip {
+  display: block;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.game .next.alt {
+  background: #dfe0f5;
+  color: var(--ink);
+}
+
+.game .next.alt:hover {
+  background: #c9cbee;
+}
+
+.game .next {
+  display: block;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  text-align: left;
+}
+
+.game .next:hover {
+  background: var(--red);
+}
+
+.credit a {
+  color: inherit;
+}
+
+@media (max-width: 760px) {
+  .game main {
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    transform: none;
+    max-width: none;
+  }
+
+  .game article {
+    max-height: 46vh;
+    padding: 22px 22px 0;
+  }
+
+  .game .leave {
+    padding-bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game article.show {
+    animation: none;
+  }
+}
