@@ -15,6 +15,35 @@ import { stringArtTexture } from './string-art.js';
 
 export const ROCKET_FLIGHT = 9;        // seconds: 1 waiting, 4 going up, 4 coming back
 
+/* Two stacks of bills beside the Capitol steps */
+function addBills(model) {
+  for (const { x, z, sheets } of [{ x: -7.6, z: .6, sheets: 12 }, { x: -6.4, z: 4.6, sheets: 6 }]) {
+    for (let i = 0; i < sheets; i++) {
+      const color = i % 4 === 3 ? COLORS.blue : COLORS.cream;
+      const sheet = addMesh(model, box(2.4, .34, 3), color, x + Math.sin(i * 2.1) * .12, .2 + i * .4, z);
+      sheet.rotation.y = Math.sin(i * 3.7) * .07;
+    }
+  }
+}
+
+/* A gavel that taps on its block */
+function addGavel(model) {
+  addMesh(model, cylinder(1.4, 1.6, .6), COLORS.ink, 6.4, .3, 4.4);
+
+  const gavel = moving(addGroup(model, 9.4, .9, 4.4));
+  const handle = addMesh(gavel, cylinder(.2, .24, 3.4, 10), COLORS.yellow, -1.5, 0, 0);
+  handle.rotation.z = Math.PI / 2;
+  const head = addMesh(gavel, cylinder(.72, .72, 2, 20), COLORS.red, -3, .3, 0);
+  handle.userData.passThrough = head.userData.passThrough = true;
+  animate(time => {
+    const beat = time * .9 % 1;
+    let lift = 0;
+    if (beat < .72) lift = Math.min(1, beat * 2);
+    else if (beat < .82) lift = 1 - (beat - .72) / .1;
+    gavel.rotation.z = -.75 * lift;
+  });
+}
+
 const builders = {
   /* Observatory with a turning dome */
   about(model) {
@@ -48,7 +77,7 @@ const builders = {
     }
   },
 
-  /* Capitol building */
+  /* Capitol building, with the bills and gavel of the Presidential Nominations product */
   quorum(model) {
     addMesh(model, box(11, .6, 6), COLORS.pale, 0, .3, .4);
     addMesh(model, box(10, .6, 5), COLORS.cream, 0, .9, .2);
@@ -61,6 +90,9 @@ const builders = {
 
     const flag = moving(addMesh(model, box(1.5, .8, .08), COLORS.yellow, .8, 10.6, 0));
     animate(time => { flag.rotation.y = Math.sin(time * 2.4) * .25; });
+
+    addBills(model);
+    addGavel(model);
   },
 
   /* Rocket that launches when you land */
@@ -116,32 +148,6 @@ const builders = {
       new THREE.CircleGeometry(4.4, 64), new THREE.MeshBasicMaterial({ map: stringArtTexture() }));
     picture.position.z = .28;
     frame.add(picture);
-  },
-
-  /* Stacks of bills and a tapping gavel */
-  nominations(model) {
-    const stacks = [{ x: -3.6, z: -.6, sheets: 9 }, { x: -.6, z: -1.6, sheets: 14 }, { x: 3.4, z: -1.2, sheets: 6 }];
-    for (const { x, z, sheets } of stacks) {
-      for (let i = 0; i < sheets; i++) {
-        const color = i % 4 === 3 ? COLORS.blue : COLORS.cream;
-        const sheet = addMesh(model, box(2.6, .34, 3.3), color, x + Math.sin(i * 2.1) * .12, .2 + i * .4, z);
-        sheet.rotation.y = Math.sin(i * 3.7) * .07;
-      }
-    }
-    addMesh(model, cylinder(1.4, 1.6, .6), COLORS.ink, 1.6, .3, 2.2);
-
-    const gavel = moving(addGroup(model, 4.6, .9, 2.2));
-    const handle = addMesh(gavel, cylinder(.2, .24, 3.4, 10), COLORS.yellow, -1.5, 0, 0);
-    handle.rotation.z = Math.PI / 2;
-    const head = addMesh(gavel, cylinder(.72, .72, 2, 20), COLORS.red, -3, .3, 0);
-    handle.userData.passThrough = head.userData.passThrough = true;
-    animate(time => {
-      const beat = time * .9 % 1;
-      let lift = 0;
-      if (beat < .72) lift = Math.min(1, beat * 2);
-      else if (beat < .82) lift = 1 - (beat - .72) / .1;
-      gavel.rotation.z = -.75 * lift;
-    });
   },
 
   /* Live poll results */
