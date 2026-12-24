@@ -88,6 +88,10 @@ canvas, .hud, .leave, .tip, .close, #toast, #atlas, #guide, #loading, #lift { di
 .isle:hover ellipse, .isle:focus-visible ellipse { stroke: #fff; stroke-width: 2.2; }
 .isle:focus-visible { outline: none; }
 .isle.seen text:not(.alt) { fill: var(--sun); }
+.isle.world { pointer-events: none; }
+.isle.pin text, .isle.pin.seen text:not(.alt) { fill: var(--ink); font-size: 5.4px; }
+.isle.pin.seen ellipse { fill: var(--ink); }
+.isle.pin:hover rect, .isle.pin:focus-visible rect { fill: rgba(247, 245, 255, .45); }
 #here { fill: #ff4d74; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
 .game #guide:not([hidden]) { display: block; position: fixed; z-index: 1; left: 0; top: 0; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--cream); color: var(--ink); font-weight: 700; font-size: 15px; white-space: nowrap; }
 #atlas dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 15px; }
@@ -126,7 +130,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
 </head>
 <body>
 <div id="loading">Fueling up…</div>
-<canvas id="view" aria-label="Floating islands in space that you can fly a spaceship between. Use the menu to travel to each one."></canvas>
+<canvas id="view" aria-label="Planets and floating islands in space that you can fly a spaceship between. Use the menu to travel to each one."></canvas>
 
 <header>
   <h1>Akshat Phumbhra</h1>
@@ -212,7 +216,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   <button id="atlas-close" type="button" aria-label="Close map">×</button>
   <div class="chart">
     <h2>Star map</h2>
-    <p>Pick an island to fly there. The stems show how far up or down it is.</p>
+    <p>Pick a stop to fly there. The stems show how far up or down each place is.</p>
     <svg id="chart"><path id="here" d="M0-7 5 5.5 0 3-5 5.5Z"/></svg>
   </div>
   <div class="side">
@@ -236,7 +240,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     <div><dt>↓ button</dt><dd>Go down</dd></div>
     <div><dt>✦ button</dt><dd>Fire lasers</dd></div>
   </dl>
-    <p>Fly through the yellow rings for a burst of speed, and look for stars above and below each island. Lasers work on almost anything.</p>
+    <p>Fly through the yellow rings for a burst of speed, and look for stars around each planet and island. Lasers work on almost anything.</p>
     <button id="reset" class="wide" type="button">Reset world</button>
     <p class="credit">Inspired by <a href="https://bruno-simon.com/" target="_blank" rel="noopener">bruno-simon.com</a></p>
   </div>
@@ -261,27 +265,41 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   const { PI, sin, cos, min, max, hypot, atan2, random, exp } = Math;
   const clamp = (v, a, b) => min(b, max(a, v));
 
-  /* ---------- Layout: islands at different heights ---------- */
-  const YAW = .3, PITCH = .56, HOVER = 1.7, G = 14, EDGE = 175, FLOOR = -64, CEILING = 84;
+  /* ---------- Layout: two planets and three islands at different heights ---------- */
+  const YAW = .3, PITCH = .56, HOVER = 1.7, G = 14, EDGE = 190, FLOOR = -64, CEILING = 84;
   const UP = { x: -sin(YAW), z: -cos(YAW) }, RIGHT = { x: cos(YAW), z: -sin(YAW) };   // screen directions on the ground
   const islands = [
-    // id, name, x, y, z, radius, color, landmark height
-    ['home', 'Home', 0, 0, 0, 34, 0x5fc2ae, 0],
-    ['about', 'About', -82, 16, 4, 21, 0xb7a3ea, 9],
-    ['appfolio', 'AppFolio', -74, 40, -82, 24, 0x68aee8, 12],
-    ['quorum', 'Quorum', 4, 60, -122, 26, 0xf2d27c, 11],
-    ['conceptum', 'Conceptum', 84, 34, -78, 23, 0xf08db0, 11],
-    ['stringart', 'StringArt', 98, -14, 12, 23, 0x5470dd, 11.5],
-    ['nominations', 'Nominations', 130, -24, 62, 20, 0xf2806f, 7],
-    ['oberpoll', 'OberPoll', 66, -42, 92, 21, 0xa8d160, 6],
-    ['contact', 'Contact', -44, -32, 90, 23, 0xe3ebf7, 8],
-  ].map(([id, name, x, y, z, r, color, tall]) => ({ id, name, x, y, z, r, color, tall, h: r * .75 }));
-  const home = islands[0];
+    // id, name, x, y, z, radius, color, and for a planet the radius of its flat top
+    ['home', 'Home', 0, 0, 0, 34, 0x5fc2ae],
+    ['about', 'About', -78, 16, 45, 21, 0xb7a3ea],
+    ['work', 'Work', -96, 36, -75, 50, 0x68aee8, 45],
+    ['projects', 'Projects', 117, -24, -10, 50, 0xf2806f, 45],
+    ['contact', 'Contact', -12, -32, 96, 23, 0xe3ebf7],
+  ].map(([id, name, x, y, z, r, color, flat]) => {
+    const deep = flat ? Math.sqrt(r * r - flat * flat) : 0;          // how far a planet's middle is below its top
+    return { id, name, x, y, z, r, color, planet: !!flat, flat: flat || r, deep, h: flat ? r + deep : r * .75 };
+  });
+  const isl = id => islands.find(i => i.id === id), home = islands[0];
+  const girth = (o, d) => o.planet ? Math.sqrt(max(0, o.r ** 2 - (d - o.deep) ** 2)) : o.r * (1 - .7 * d / o.h);   // radius at depth d
+  // a is right and b is away from the camera, both measured from the middle of the planet or island
+  const spotOn = (o, a, b) => ({ x: o.x + RIGHT.x * a + UP.x * b, z: o.z + RIGHT.z * a + UP.z * b });
   // Each stop has a landing pad nearer the camera and its landmark behind it
-  const stops = islands.slice(1).map(i => ({ id: i.id, name: i.name, isl: i, y: i.y, seen: false,
-    x: i.x - UP.x * 4, z: i.z - UP.z * 4, lx: i.x + UP.x * 10, lz: i.z + UP.z * 10 }));
-  const group = { about: 'about', appfolio: 'appfolio', quorum: 'appfolio', conceptum: 'appfolio', stringart: 'stringart', nominations: 'stringart', oberpoll: 'stringart', contact: 'contact' };
-  const under = (x, y, z) => islands.find(i => hypot(i.x - x, i.z - z) < i.r && i.y < y + .3 && i.y > y - 60);
+  const stops = [
+    // id, name, where, a, b, landmark height
+    ['about', 'About', 'about', 0, -4, 9],
+    ['appfolio', 'AppFolio', 'work', -24, -12, 12],
+    ['quorum', 'Quorum', 'work', 0, 20, 11],
+    ['conceptum', 'Conceptum', 'work', 24, -12, 11],
+    ['stringart', 'StringArt', 'projects', -24, -12, 11.5],
+    ['nominations', 'Nominations', 'projects', 0, 20, 7],
+    ['oberpoll', 'OberPoll', 'projects', 24, -12, 6],
+    ['contact', 'Contact', 'contact', 0, -4, 8],
+  ].map(([id, name, on, a, b, tall]) => {
+    const o = isl(on), mark = spotOn(o, a, b + 14);
+    return { id, name, isl: o, y: o.y, tall, seen: false, ...spotOn(o, a, b), lx: mark.x, lz: mark.z };
+  });
+  const group = { about: 'about', work: 'appfolio', projects: 'stringart', contact: 'contact' };   // menu button for each place
+  const under = (x, y, z) => islands.find(i => hypot(i.x - x, i.z - z) < i.flat && i.y < y + .3 && i.y > y - 60);
 
   /* ---------- Scene ---------- */
   const C = { cream: 0xf7f5ff, red: 0xff4d74, teal: 0x2b8fc4, pale: 0xcfd8ff, sun: 0xffd34d, ink: 0x1b2350, mint: 0x7fe3c6, rock: 0x7f86b8 };
@@ -313,9 +331,32 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   const cyl = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
   const ball = (r, n = 24) => new THREE.SphereGeometry(r, n, n / 2);
 
-  /* Islands: ragged rim, rocky underside */
+  const bands = cols => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 8; c.height = 128;
+    let y = 0, n = 0;
+    while (y < 128) { const h = 6 + (n * 37 % 17); g.fillStyle = cols[n++ % cols.length]; g.fillRect(0, y, 8, h); y += h; }
+    return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) });
+  };
+
+  /* Islands have a ragged rim and rocky underside; planets are striped balls with the top sliced flat */
   for (const i of islands) {
-    const geo = new THREE.CylinderGeometry(i.r, i.r * .22, i.h, 120, 5), p = geo.attributes.position, c = new THREE.Color(i.color);
+    const c = new THREE.Color(i.color);
+    i.dark = '#' + c.clone().multiplyScalar(.36).getHexString();
+    i.shade = c.clone().multiplyScalar(.84).getHex();
+    i.light = c.clone().lerp(new THREE.Color(0xffffff), .5).getHex();
+    i.css = '#' + c.getHexString();
+    i.body = '#' + c.clone().multiplyScalar(.55).getHexString();
+    if (i.planet) {
+      const tone = k => '#' + c.clone().multiplyScalar(k).getHexString(), cut = Math.acos(i.deep / i.r);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(i.r, 96, 48, 0, 2 * PI, cut, PI - cut), bands([tone(.8), tone(.66), tone(.92), tone(.58), tone(.74)]));
+      body.position.set(i.x, i.y - i.deep, i.z);
+      const top = new THREE.Mesh(new THREE.CircleGeometry(i.flat, 96), new THREE.MeshLambertMaterial({ color: c }));
+      top.rotation.x = -PI / 2; top.position.set(i.x, i.y, i.z);
+      i.parts = [body, top];
+      for (const m of i.parts) { m.castShadow = m.receiveShadow = true; scene.add(m); }
+      continue;
+    }
+    const geo = new THREE.CylinderGeometry(i.r, i.r * .22, i.h, 120, 5), p = geo.attributes.position;
     for (let n = 0; n < p.count; n++) {
       const x = p.getX(n), y = p.getY(n), z = p.getZ(n), a = atan2(z, x), t = .5 - y / i.h;
       const k = 1.03 + .03 * sin(a * 5 + i.x) + .02 * sin(a * 11 + i.z) + t * .2 * sin(a * 7 + y * .5 + i.x);
@@ -326,22 +367,14 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     i.mesh = new THREE.Mesh(geo, [side, new THREE.MeshLambertMaterial({ color: c }), side]);
     i.mesh.position.set(i.x, i.y - i.h / 2, i.z);
     i.mesh.receiveShadow = i.mesh.castShadow = true;
-    i.dark = '#' + c.clone().multiplyScalar(.36).getHexString();
-    i.shade = c.clone().multiplyScalar(.84).getHex();
-    i.light = c.clone().lerp(new THREE.Color(0xffffff), .5).getHex();
-    i.css = '#' + c.getHexString();
+    i.parts = [i.mesh];
     scene.add(i.mesh);
   }
+  const grounds = islands.flatMap(i => i.parts.map(m => { m.userData.isl = i; return m; }));
 
   /* Deep space */
   const moving = [];
   const far = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = false; scene.add(m); return m; };
-  const bands = cols => {
-    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 8; c.height = 128;
-    let y = 0, n = 0;
-    while (y < 128) { const h = 6 + (n * 37 % 17); g.fillStyle = cols[n++ % cols.length]; g.fillRect(0, y, 8, h); y += h; }
-    return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) });
-  };
   const glow = (color, size, x, y, z, opacity = 1) => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128;
     const f = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -422,7 +455,10 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   const toys = [], obstacles = [];
   const upright = new CANNON.Quaternion();
   upright.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -PI / 2);      // cannon's cylinders lie along z
-  for (const i of islands) solidAt(new CANNON.Cylinder(i.r, i.r * .3, i.h, 20), i.x, i.y - i.h / 2, i.z, upright);
+  for (const i of islands) {
+    const cuts = i.planet ? [0, .12, .3, .48, .62, .74, .83, .9, .95, .98, .995].map(k => k * i.h) : [0, i.h];     // a planet is a stack of slices
+    for (let n = 1; n < cuts.length; n++) solidAt(new CANNON.Cylinder(girth(i, cuts[n - 1]), girth(i, cuts[n]), cuts[n] - cuts[n - 1], 24), i.x, i.y - (cuts[n - 1] + cuts[n]) / 2, i.z, upright);
+  }
   const solidify = group => {
     group.updateWorldMatrix(true, true);
     const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
@@ -467,28 +503,29 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     t.mesh.position.copy(p); t.mesh.quaternion.copy(q);
   };
 
-  /* Things to knock about. dx and dz are measured from the island's middle */
+  /* Things to knock about, placed like the stops: a is right, b is away from the camera */
   const crate = (x, y, z, c, s = 1.7) => {
     const m = add(scene, box(s, s, s), c, x, y, z);
     add(m, box(s * 1.03, s * .16, s * 1.03), C.cream);
     toy(m, new CANNON.Box(new CANNON.Vec3(s / 2, s / 2, s / 2)), .8);
   };
-  const isl = id => islands.find(i => i.id === id);
-  const pile = (id, dx, dz, c) => { const o = isl(id); for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) crate(o.x + dx + (i - (2 - r) / 2) * 1.85, o.y + .86 + r * 1.72, o.z + dz, c); };
-  pile('home', -21, 12, C.red); pile('home', 23, 9, C.sun); pile('appfolio', 14, 5, C.sun); pile('conceptum', -14, 3, C.teal); pile('contact', 14, 2, C.red);
-  for (const [id, dx, dz, r, c] of [['home', 24, 17, 1.7, C.cream], ['home', -13, 22, 1.2, C.sun], ['home', 24, -12, 1.5, C.red], ['about', 11, 6, 1.4, C.sun], ['quorum', -15, 6, 1.6, C.red], ['stringart', -13, 5, 1.5, C.mint], ['oberpoll', 12, 3, 1.5, C.red]]) {
-    const o = isl(id);
-    toy(add(scene, ball(r), c, o.x + dx, o.y + r + .02, o.z + dz), new CANNON.Sphere(r), .7);
+  const pile = (id, a, b, c) => { const o = spotOn(isl(id), a, b), y = isl(id).y; for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) crate(o.x + (i - (2 - r) / 2) * 1.85, y + .86 + r * 1.72, o.z, c); };
+  pile('home', -23.6, -5.3, C.red); pile('home', 19.3, -15.4, C.sun); pile('contact', 12.8, -6, C.red);
+  pile('work', -26, 20, C.sun); pile('work', 26, 21, C.teal); pile('projects', -26, 21, C.sun); pile('projects', 26, 20, C.teal);
+  for (const [id, a, b, r, c] of [['home', 17.9, -23.3, 1.7, C.cream], ['home', -18.9, -17.2, 1.2, C.sun], ['home', 26.5, 4.4, 1.5, C.red], ['about', 8.7, -9, 1.4, C.sun], ['work', -5, -30, 1.6, C.red], ['work', 37, 6, 1.3, C.cream], ['projects', 5, -30, 1.5, C.mint], ['projects', -37, 6, 1.6, C.cream]]) {
+    const o = isl(id), q = spotOn(o, a, b);
+    toy(add(scene, ball(r), c, q.x, o.y + r + .02, q.z), new CANNON.Sphere(r), .7);
   }
   const planets = [];
   {
     let seed = 11;
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const o of islands) {
-      const st = stops.find(t => t.isl === o), want = o === home ? 8 : 4;
+      const here = stops.filter(t => t.isl === o), want = o.planet ? 10 : o === home ? 8 : 4;
       for (let i = 0, tries = 0; i < want && tries < 300; tries++) {
-        const a = rnd() * 2 * PI, d = o.r * (.55 + rnd() * .33), x = o.x + cos(a) * d, z = o.z + sin(a) * d;
-        if (o === home ? Math.abs(z) < 13 && Math.abs(x) < 20 || z > 12 && Math.abs(x) < 17 : hypot(x - st.x, z - st.z) < 12 || hypot(x - st.lx, z - st.lz) < 9) continue;
+        const a = rnd() * 2 * PI, d = o.flat * (.55 + rnd() * .33), x = o.x + cos(a) * d, z = o.z + sin(a) * d;
+        if (o === home ? Math.abs(z) < 13 && Math.abs(x) < 20 || z > 12 && Math.abs(x) < 17 : here.some(st => hypot(x - st.x, z - st.z) < 12 || hypot(x - st.lx, z - st.lz) < 9)) continue;
+        if (o.planet && hypot(x - o.x, z - o.z) < 22) continue;             // keep the planet's name clear
         if (toys.some(t => hypot(x - t.p.x, z - t.p.z) < 5.5)) continue;
         const s = .7 + rnd() * 1.1;
         if (i % 2) {
@@ -502,21 +539,29 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
         i++;
       }
       for (let i = 0; i < 3; i++) {                       // craters
-        const a = o.x + i * 2.3, d = o.r * .8, x = o.x + cos(a) * d, z = o.z + sin(a) * d, q = 1 + i * .5;
+        const a = o.x + i * 2.3, d = o.flat * .8, x = o.x + cos(a) * d, z = o.z + sin(a) * d, q = 1 + i * .5;
+        if (here.some(st => hypot(x - st.x, z - st.z) < 13 + q)) continue;
         flat(new THREE.CircleGeometry(q, 24), o.shade, x, z, o.y + .02);
       }
     }
     // Drifting rocks: they hang there until something hits them
     for (let i = 0, tries = 0; i < 40 && tries < 900; tries++) {
       const a = rnd() * 2 * PI, d = 42 + rnd() * 100, x = cos(a) * d, z = sin(a) * d - 8, y = -38 + rnd() * 92, s = 1 + rnd() * 1.6;
-      if (islands.some(o => hypot(o.x - x, o.z - z) < o.r + 6 && Math.abs(o.y - y) < 26)) continue;
+      if (islands.some(o => hypot(o.x - x, o.z - z) < o.r + 6 && y < o.y + 26 && y > o.y - max(26, o.h + 6))) continue;
       const m = add(scene, new THREE.IcosahedronGeometry(s, 0), i % 4 ? C.rock : C.pale, x, y, z);
       m.rotation.set(rnd() * 3, rnd() * 3, 0);
       toy(m, new CANNON.Sphere(s * .85), 1);
       i++;
     }
-    // Small planets you can bump into
-    for (const [x, y, z, q, cols] of [[44, 26, -62, 7, ['#e8ecff', '#c3cbf0']], [-78, -26, 50, 8, ['#ff7a5c', '#e85f4d', '#ff9a78']], [40, -26, 52, 6, ['#ffd34d', '#f5b93b']], [-36, 34, -46, 5, ['#7fe3c6', '#5fc2ae']], [128, 12, -34, 8, ['#8f7be8', '#a994f5']], [-120, 2, -40, 9, ['#2b8fc4', '#58b4e0']]]) {
+    // A belt of loose rocks around the projects planet
+    for (let i = 0; i < 30; i++) {
+      const o = isl('projects'), a = i / 30 * 2 * PI + rnd() * .12, d = o.r + 11 + rnd() * 5, s = .9 + rnd() * 1.3;
+      const m = add(scene, new THREE.IcosahedronGeometry(s, 0), i % 3 ? C.sun : C.cream, o.x + cos(a) * d, o.y - 17 + sin(a) * 5 + rnd() * 2, o.z + sin(a) * d);
+      m.rotation.set(rnd() * 3, rnd() * 3, 0);
+      toy(m, new CANNON.Sphere(s * .85), 1);
+    }
+    // Moons you can bump into
+    for (const [x, y, z, q, cols] of [[44, 26, -62, 7, ['#e8ecff', '#c3cbf0']], [-66, -34, 112, 8, ['#ff7a5c', '#e85f4d', '#ff9a78']], [40, -26, 52, 6, ['#ffd34d', '#f5b93b']], [-22, 44, -104, 7, ['#7fe3c6', '#5fc2ae']], [52, 8, -122, 8, ['#8f7be8', '#a994f5']], [-134, 0, 38, 9, ['#2b8fc4', '#58b4e0']]]) {
       const m = new THREE.Mesh(ball(q, 32), bands(cols));
       m.position.set(x, y, z); m.rotation.z = q * .1; m.castShadow = true; scene.add(m);
       solidAt(new CANNON.Sphere(q), x, y, z);
@@ -533,7 +578,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     add(sat, cyl(1.3, 1.3, 4, 16), C.cream).rotation.z = PI / 2;
     for (const k of [-1, 1]) { add(sat, box(.3, .3, 3), C.pale, 0, 0, k * 2.4); add(sat, box(3, .25, 5.4), C.teal, 0, 0, k * 6.4); }
     add(sat, cyl(1.5, .3, .9, 16), C.sun, 0, 1.8, 0);
-    solidify(sat);
+    solidify(sat); obstacles.push({ x: -40, z: 34, r: 9, lo: 19, hi: 29 });
     ufo = new THREE.Group(); scene.add(ufo);
     const disc = add(ufo, ball(3, 32), C.pale); disc.scale.y = .28;
     add(ufo, ball(1.4, 24), C.mint, 0, .6, 0);
@@ -544,7 +589,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   /* Boost rings, halfway along the main routes and tilted to match the climb */
   const hoops = [];
   {
-    const n = stops.length, pairs = stops.map(s => [home, s.isl]).concat(stops.map((s, i) => [s.isl, stops[(i + 1) % n].isl]));
+    const out = islands.slice(1), pairs = out.map(o => [home, o]).concat(out.map((o, i) => [o, out[(i + 1) % out.length]]));
     for (const [a, b] of pairs) {
       const d = hypot(b.x - a.x, b.z - a.z), k = (a.r + (d - a.r - b.r) / 2) / d;
       const m = new THREE.Mesh(new THREE.TorusGeometry(4.6, .42, 10, 40), new THREE.MeshBasicMaterial({ color: C.sun }));
@@ -556,7 +601,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     }
   }
 
-  /* Stars to collect: one low by each island's rim, one high above */
+  /* Stars to collect: one low by each rim and one high above, with four more around each planet */
   const stars = [];
   {
     const sh = new THREE.Shape();
@@ -564,9 +609,10 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     const geo = new THREE.ExtrudeGeometry(sh, { depth: .4, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 1 });
     geo.center();
     const gold = new THREE.MeshLambertMaterial({ color: C.sun, emissive: 0x8a6500 });
-    for (const o of islands) for (const [out, dy] of [[-(o.r + 7), -13], [o.r * .3, 21]]) {
+    for (const o of islands) for (const [a, b, dy] of [[0, -(o.r + 7), -13], [0, o.r * .3, 21], ...(o.planet ? [[-(o.r + 8), 0, -26], [o.r + 8, 0, -26], [0, o.r + 8, -6], [24, -30, 34]] : [])]) {
       const m = new THREE.Mesh(geo, gold);
-      m.position.set(o.x + UP.x * out, o.y + dy, o.z + UP.z * out);
+      const q = spotOn(o, a, b);
+      m.position.set(q.x, o.y + dy, q.z);
       m.castShadow = true; scene.add(m); stars.push(m);
     }
   }
@@ -666,7 +712,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
         moving.push(t => {
           const h = 3.2 + 2.2 * sin(t * (.6 + i * .13) + i * 1.9), solid = b.userData.body;
           b.scale.y = h; b.position.y = .6 + h / 2;
-          if (solid) { solid.position.y = isl('oberpoll').y + .6 + h - 3; solid.aabbNeedsUpdate = true; }
+          if (solid) { solid.position.y = isl('projects').y + .6 + h - 3; solid.aabbNeedsUpdate = true; }
         });
       });
     },
@@ -732,10 +778,10 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     scene.add(g);
     build[s.id](g);
     solidify(g);
-    obstacles.push({ x: s.lx, z: s.lz, r: 5, lo: o.y, hi: o.y + o.tall });
+    obstacles.push({ x: s.lx, z: s.lz, r: 5, lo: o.y, hi: o.y + s.tall });
     flat(new THREE.CircleGeometry(4.6, 48), o.light, s.x, s.z, o.y + .04);
     s.ring = flat(new THREE.RingGeometry(3.9, 4.6, 48), C.cream, s.x, s.z, o.y + .06);
-    label(o.name, s.x - UP.x * 7, o.y, s.z - UP.z * 7, 2.7, o.dark);
+    label(s.name, s.x - UP.x * 7, o.y, s.z - UP.z * 7, 2.7, o.dark);
   }
   {
     const touch = matchMedia('(pointer: coarse)').matches, lines = touch ? ['\u2191 go up', '\u2193 go down'] : ['Space: go up', 'C: go down'];
@@ -747,9 +793,9 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     const url = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json';
     const data = await (await fetch(url, { signal: AbortSignal.timeout(6000) })).json();
     const font = new THREE.Font(data);
-    [['AKSHAT', -8.5, C.cream], ['PHUMBHRA', -2.5, C.red]].forEach(([word, z, c]) => {
+    const spell = (word, at, y, turn, size, color) => {
       const made = [...word].map(ch => {
-        const geo = new THREE.TextGeometry(ch, { font, size: 3.1, height: 1.1, curveSegments: 6, bevelEnabled: true, bevelSize: .08, bevelThickness: .08, bevelSegments: 2 });
+        const geo = new THREE.TextGeometry(ch, { font, size, height: 1.1, curveSegments: 6, bevelEnabled: true, bevelSize: .08, bevelThickness: .08, bevelSegments: 2 });
         geo.computeBoundingBox();
         const s = geo.boundingBox.getSize(new THREE.Vector3());
         geo.center();
@@ -757,13 +803,17 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
       });
       let x = -made.reduce((w, m) => w + m.s.x + .45, -.45) / 2;
       for (const { geo, s } of made) {
-        const m = add(scene, geo, c, x + s.x / 2, s.y / 2 + .01, z);
+        const d = x + s.x / 2, m = add(scene, geo, color, at.x + cos(turn) * d, y + s.y / 2 + .01, at.z - sin(turn) * d);
+        m.rotation.y = turn;
         toy(m, new CANNON.Box(new CANNON.Vec3(s.x / 2, s.y / 2, s.z / 2)), 1.1);
         x += s.x + .45;
       }
-    });
+    };
+    spell('AKSHAT', { x: 0, z: -8.5 }, 0, 0, 3.1, C.cream); spell('PHUMBHRA', { x: 0, z: -2.5 }, 0, 0, 3.1, C.red);
+    for (const o of islands) if (o.planet) spell(o.name.toUpperCase(), spotOn(o, 0, 0), o.y, YAW, 3.4, C.cream);
   } catch {
     label('AKSHAT', 0, 0, -8, 5, '#f7f5ff'); label('PHUMBHRA', 0, 0, -2.5, 5, '#f7f5ff');
+    for (const o of islands) if (o.planet) label(o.name.toUpperCase(), o.x, o.y, o.z, 5, '#f7f5ff');
   }
 
   /* ---------- Ship ---------- */
@@ -887,7 +937,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
         break;
       }
       if (!done && dizzy <= 0 && ufo.position.distanceTo(q) < 5) { dizzy = 2; burst(ufo.position, 50, 26); toast('You hit the flying saucer!'); chime(523, 659, 784, 1047); done = true; }
-      if (!done && (obstacles.some(o => q.y > o.lo && q.y < o.hi && hypot(o.x - q.x, o.z - q.z) < o.r - .5) || islands.some(o => q.y < o.y && q.y > o.y - o.h && hypot(o.x - q.x, o.z - q.z) < o.r * (1 - .7 * (o.y - q.y) / o.h)))) { burst(q, 4, 9, [C.mint, C.cream]); done = true; }
+      if (!done && (obstacles.some(o => q.y > o.lo && q.y < o.hi && hypot(o.x - q.x, o.z - q.z) < o.r - .5) || islands.some(o => q.y < o.y && q.y > o.y - o.h && hypot(o.x - q.x, o.z - q.z) < girth(o, o.y - q.y)))) { burst(q, 4, 9, [C.mint, C.cream]); done = true; }
       if (done) { m.life = 0; m.visible = false; }
     }
   };
@@ -939,7 +989,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), mouse = new THREE.Vector2();
   const aim = () => {
     ray.setFromCamera(mouse, camera);
-    const top = ray.intersectObjects(islands.map(i => i.mesh))[0];
+    const top = ray.intersectObjects(grounds)[0];
     if (top && top.face.normal.y > .5) return go(top.point.x, top.point.z, performance.now() - pressed > 350 ? null : top.point.y);
     plane.constant = -pod.position.y;
     if (ray.ray.intersectPlane(plane, hit)) go(hit.x, hit.z);
@@ -982,18 +1032,18 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   });
   const tally = () => {
     const got = stars.filter(m => !m.visible).length;
-    $('seen').textContent = `${stops.filter(s => s.seen).length} of ${stops.length} islands`;
+    $('seen').textContent = `${stops.filter(s => s.seen).length} of ${stops.length} stops`;
     $('stars').textContent = got === stars.length ? 'All stars found!' : `${got} of ${stars.length} stars`;
   };
   const show = s => {
     open?.card.classList.remove('show');
     open = s;
     if (s) { s.card = $(s.id); s.card.classList.add('show'); s.card.scrollTop = 0;
-      if (!s.seen) { s.seen = true; if (stops.every(t => t.seen)) party('You visited every island!'); }
+      if (!s.seen) { s.seen = true; if (stops.every(t => t.seen)) party('You visited every stop!'); }
       chime(392, 523); if (s.id === 'conceptum' && rocket <= 0) { rocket = 9; note(70, 45, 4.5, 'sawtooth', .05, 1); }
     }
     document.body.classList.toggle('reading', !!s);
-    document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', !!s && b.dataset.go === group[s.id]));
+    document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', !!s && b.dataset.go === group[s.isl.id]));
     tally();
   };
   const close = () => { dismissed = open; show(null); };
@@ -1002,8 +1052,9 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   /* ---------- Star map: a tilted view, with stems showing height ---------- */
   const proj = (x, y, z) => [x * RIGHT.x + z * RIGHT.z, -(x * UP.x + z * UP.z) * .62 - y * .8];
   const spots = islands.map(o => [...proj(o.x, o.y, o.z), o.r]);
+  const low = o => o.planet ? o.deep * .8 + o.r : o.r * .85;            // how far a place reaches below its top on the map
   const x0 = min(...spots.map(q => q[0] - q[2])) - 6, x1 = max(...spots.map(q => q[0] + q[2])) + 6;
-  const y0 = min(...spots.map(q => q[1] - q[2] * .5)) - 20, y1 = max(...spots.map(q => q[1] + q[2] * .85)) + 4;
+  const y0 = min(...spots.map(q => q[1] - q[2] * .5)) - 20, y1 = max(...islands.map((o, i) => spots[i][1] + low(o))) + 4;
   $('chart').setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const MS = min(380 / (x1 - x0), 296 / (y1 - y0 - 8)), MX = 200 - (x0 + x1) / 2 * MS, MY = 155 - (y0 + 14 + y1) / 2 * MS;
   const map = $('map'), mc = map.getContext('2d');
@@ -1012,14 +1063,15 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     mc.clearRect(0, 0, 400, 310);
     mc.lineWidth = 2; mc.strokeStyle = 'rgba(207,216,255,.3)';
     for (const q of [60, 120]) { mc.beginPath(); mc.ellipse(MX, MY, q * MS, q * .62 * MS, 0, 0, 7); mc.stroke(); }
-    const oval = (o, a, b) => { mc.beginPath(); mc.ellipse(a, b, o.r * MS * .8, o.r * MS * .5, 0, 0, 7); };
+    const oval = (o, a, b) => { mc.beginPath(); mc.ellipse(a, b, (o.planet ? o.flat : o.r * .8) * MS, (o.planet ? o.flat * .62 : o.r * .5) * MS, 0, 0, 7); };
+    const spotAt = s => { const [a, b] = onMap(s.x, s.y, s.z); mc.beginPath(); mc.arc(a, b, s.isl.planet ? 7 : 6, 0, 7); };
     for (const o of islands) {
       const [a, b] = onMap(o.x, o.y, o.z), [c, d] = onMap(o.x, 0, o.z);
       mc.strokeStyle = 'rgba(207,216,255,.5)'; mc.beginPath(); mc.moveTo(a, b); mc.lineTo(c, d); mc.stroke();
+      if (o.planet) { mc.fillStyle = o.body; mc.beginPath(); mc.arc(a, b + o.deep * .8 * MS, o.r * MS, 0, 7); mc.fill(); }
       mc.fillStyle = o.css; oval(o, a, b); mc.fill();
-      const s = stops.find(t => t.isl === o);
-      if (s && s === open) { mc.strokeStyle = '#ffffff'; mc.lineWidth = 5; oval(o, a, b); mc.stroke(); mc.lineWidth = 2; }
-      if (s && s.seen) { mc.fillStyle = o.dark; mc.beginPath(); mc.arc(a, b, 6, 0, 7); mc.fill(); }
+      if (open?.isl === o) { mc.strokeStyle = '#ffffff'; mc.lineWidth = 5; oval(o, a, b); mc.stroke(); mc.lineWidth = 2; }
+      for (const s of stops) if (s.isl === o && (s.seen || o.planet)) { mc.fillStyle = s.seen ? o.dark : '#f7f5ff'; spotAt(s); mc.fill(); }
     }
     const [a, b] = onMap(p.x, p.y, p.z);
     mc.save(); mc.translate(a, b); mc.scale(1, .8); mc.rotate(PI - heading + YAW);
@@ -1042,15 +1094,23 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   };
   $('chart').insertAdjacentHTML('afterbegin', [60, 120].map(q => `<ellipse class="orbit" rx="${q}" ry="${q * .62}"/>`).join('') +
     [...islands].sort((a, b) => proj(a.x, a.y, a.z)[1] - proj(b.x, b.y, b.z)[1]).map(o => {
-      const [x, y] = proj(o.x, o.y, o.z), [bx, by] = proj(o.x, 0, o.z), ry = o.r * .5;
+      const [x, y] = proj(o.x, o.y, o.z), [bx, by] = proj(o.x, 0, o.z), ry = o.planet ? o.flat * .62 : o.r * .5, far = o.y ? `${Math.abs(o.y)} ${o.y > 0 ? 'up' : 'down'}` : 'start';
+      if (o.planet) return `<path class="stem" d="M${x} ${y}L${bx} ${by}"/><circle class="foot" cx="${bx}" cy="${by}" r="1.6"/>
+        <circle cx="${x}" cy="${y + o.deep * .8}" r="${o.r}" fill="${o.body}"/><ellipse cx="${x}" cy="${y}" rx="${o.flat}" ry="${ry}" fill="${o.css}"/>
+        <g class="isle world"><text x="${x}" y="${y + ry + 13}">${o.name}</text><text class="alt" x="${x}" y="${y + ry + 21}">${far}</text></g>` +
+        stops.filter(s => s.isl === o).map(s => {
+          const [a, b] = proj(s.x, s.y, s.z);
+          return `<g class="isle pin" data-id="${s.id}" role="button" tabindex="0" aria-label="Fly to ${s.name}"><rect x="${a - 19}" y="${b - 12}" width="38" height="16" rx="6" fill="transparent"/>
+            <ellipse cx="${a}" cy="${b - 1}" rx="4.6" ry="2.9" fill="#f7f5ff"/><text x="${a}" y="${b - 6}">${s.name}</text></g>`;
+        }).join('');
       return `<g class="isle" data-id="${o.id}" role="button" tabindex="0" aria-label="Fly to ${o.name}">
         <path class="stem" d="M${x} ${y}L${bx} ${by}"/><circle class="foot" cx="${bx}" cy="${by}" r="1.6"/>
         <path d="M${x - o.r * .8} ${y}L${x} ${y + o.r * .85}L${x + o.r * .8} ${y}Z" fill="${o.dark}"/>
         <ellipse cx="${x}" cy="${y}" rx="${o.r * .8}" ry="${ry}" fill="${o.css}"/>
         <text x="${x}" y="${y - ry - 9.5}">${o.name}</text>
-        <text class="alt" x="${x}" y="${y - ry - 2}">${o.y ? `${Math.abs(o.y)} ${o.y > 0 ? 'up' : 'down'}` : 'start'}</text></g>`;
+        <text class="alt" x="${x}" y="${y - ry - 2}">${far}</text></g>`;
     }).join(''));
-  $('chart').querySelectorAll('.isle').forEach(g => {
+  $('chart').querySelectorAll('[data-id]').forEach(g => {
     const f = () => { travel(g.dataset.id); chart(false); };
     g.onclick = f;
     g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); f(); } };
@@ -1058,7 +1118,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
   $('atlas-close').onclick = () => chart(false);
   map.onclick = $('open-map').onclick = () => chart(true);
 
-  /* Pointer at the screen edge to the nearest island you haven't seen */
+  /* Pointer at the screen edge to the nearest stop you haven't seen */
   const guide = $('guide'), gv = new THREE.Vector3();
   let guideTo = null;
   guide.onclick = () => { if (guideTo) travel(guideTo.id); guide.blur(); };
@@ -1073,7 +1133,8 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
       const mx = W / 2 - 80, my = H / 2 - (W <= 760 ? 175 : 110);
       on = behind || Math.abs(x) > mx || Math.abs(y) > my;
       const k = min(mx / (Math.abs(x) || 1), my / (Math.abs(y) || 1));
-      guide.style.transform = `translate(-50%, -50%) translate(${(W / 2 + x * k).toFixed(1)}px, ${(H / 2 - y * k).toFixed(1)}px)`;
+      const gx = W / 2 + x * k, gy = min(H / 2 - y * k, W > 760 && gx < 480 ? H - 230 : H);      // stay above the mini-map
+      guide.style.transform = `translate(-50%, -50%) translate(${gx.toFixed(1)}px, ${gy.toFixed(1)}px)`;
       const dy = guideTo.y + HOVER - p.y;
       guide.textContent = guideTo.name + (dy > 5 ? ' \u2191' : dy < -5 ? ' \u2193' : '');
     }
@@ -1236,9 +1297,9 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     gv.copy(ship.position).sub(camera.position);
     const reach = gv.length();
     ray.set(camera.position, gv.normalize()); ray.far = reach - 2;
-    const hidden = new Set(ray.intersectObjects(islands.map(i => i.mesh)).map(h => h.object));
+    const hidden = new Set(ray.intersectObjects(grounds).map(h => h.object.userData.isl));
     ray.far = Infinity;
-    for (const i of islands) for (const m of i.mesh.material) { const o = hidden.has(i.mesh) ? .25 : 1; if (m.opacity !== o) { m.opacity += clamp(o - m.opacity, -dt * 4, dt * 4); m.transparent = m.opacity < 1; } }
+    for (const i of islands) for (const m of i.parts.flatMap(q => q.material)) { const o = hidden.has(i) ? .25 : 1; if (m.opacity !== o) { m.opacity += clamp(o - m.opacity, -dt * 4, dt * 4); m.transparent = m.opacity < 1; } }
 
     drawMap(p); pointTheWay(p);
     renderer.render(scene, camera);
