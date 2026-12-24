@@ -1,0 +1,207 @@
+/* The full-screen star map and the list of controls. */
+
+.game #atlas:not([hidden]) {
+  display: grid;
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  margin: auto;
+  width: min(1080px, 100vw - 32px);
+  height: max-content;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 28px;
+  background: var(--night);
+  border-radius: 26px;
+  padding: 28px;
+  box-shadow: 0 0 0 100vmax rgba(8, 11, 36, .55);
+}
+
+#atlas p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#atlas .chart p {
+  padding-right: 48px;
+}
+
+#atlas .side p {
+  margin-top: 18px;
+}
+
+#atlas-close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 28px;
+  line-height: 1;
+}
+
+#atlas-close:hover {
+  background: #303a7d;
+}
+
+#atlas dl {
+  margin-top: 14px;
+}
+
+.credit,
+#atlas .credit {
+  font-size: 13px;
+}
+
+.wide {
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: #303a7d;
+  font-weight: 700;
+}
+
+.wide:hover {
+  background: #42509f;
+}
+
+#chart {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  max-height: calc(100vh - 170px);
+}
+
+.orbit {
+  fill: none;
+  stroke: #3d488f;
+  stroke-width: .8;
+}
+
+.isle {
+  cursor: pointer;
+}
+
+.isle text {
+  fill: var(--cream);
+  font: 700 7.6px Unbounded, sans-serif;
+  text-anchor: middle;
+}
+
+.isle .alt {
+  font: 600 6.4px "Nunito Sans", sans-serif;
+  fill: #b9c3f5;
+}
+
+.stem {
+  stroke: #6d79c9;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+
+.foot {
+  fill: #6d79c9;
+}
+
+.isle:hover ellipse,
+.isle:focus-visible ellipse {
+  stroke: #fff;
+  stroke-width: 2.2;
+}
+
+.isle:focus-visible {
+  outline: none;
+}
+
+.isle.seen text:not(.alt) {
+  fill: var(--sun);
+}
+
+.isle.world {
+  pointer-events: none;
+}
+
+.isle.pin text,
+.isle.pin.seen text:not(.alt) {
+  fill: var(--ink);
+  font-size: 5.4px;
+}
+
+.isle.pin.seen ellipse {
+  fill: var(--ink);
+}
+
+.isle.pin:hover rect,
+.isle.pin:focus-visible rect {
+  fill: rgba(247, 245, 255, .45);
+}
+
+#here {
+  fill: #ff4d74;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#atlas dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  font-size: 15px;
+}
+
+#atlas dt {
+  display: flex;
+  gap: 3px;
+  font-weight: 700;
+}
+
+#atlas dd {
+  margin: 0;
+}
+
+kbd {
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 700 13px/26px "Nunito Sans", sans-serif;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .game #atlas:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .isle text {
+    font-size: 8.6px;
+  }
+
+  .isle .alt {
+    font-size: 8px;
+  }
+}
+
+@media (pointer: coarse) {
+  .desk {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .touch {
+    display: none;
+  }
+}
