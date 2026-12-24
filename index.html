@@ -1243,6 +1243,7 @@ kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: var(--cre
     drawMap(p); pointTheWay(p);
     renderer.render(scene, camera);
   };
+  scene.updateMatrixWorld(); // the first frame checks what hides the ship before anything is drawn
   requestAnimationFrame(t => { last = t; frame(t); $('loading').classList.add('gone'); });
 })();
 </script>
