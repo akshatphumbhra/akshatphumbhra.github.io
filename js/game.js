@@ -23,6 +23,7 @@ import {
 } from './logic/controls.js';
 import { poseBetweenSteps, rememberPose, returnToStart, steer, travelTo } from './logic/flight.js';
 import { drawLasers, stepLasers } from './logic/lasers.js';
+import { keepDrawing } from './logic/pacing.js';
 import { drawLooseThings, putEverythingBack, stepPhysics } from './logic/physics.js';
 import { watchFrameRate } from './logic/quality.js';
 import { bringBackStars, collectStars, flyThroughRings } from './logic/rewards.js';
@@ -125,16 +126,9 @@ export async function start() {
   // is ready for them and the first crash doesn't stutter
   renderer.render(scene, camera);
 
-  let last = performance.now();
-  const loop = now => {
-    const seconds = Math.max(0, now - last) / 1000;
-    last = now;
+  keepDrawing(seconds => {
     watchFrameRate(seconds);
     update(Math.min(LONGEST_FRAME, seconds));
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(now => {
-    loop(now);
-    byId('loading').classList.add('gone');
   });
+  requestAnimationFrame(() => byId('loading').classList.add('gone'));
 }

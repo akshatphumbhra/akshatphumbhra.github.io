@@ -6,13 +6,14 @@ const SLOW_FRAME = 1 / 50;             // seconds
 const FRAMES_TO_JUDGE = 45;
 const LEVELS = [1, .8, .65, .5];
 
-let level = 0, frames = 0, total = 0;
+let level = 0, frames = 0, slowFrames = 0;
 
+/** Only steps down when most frames are slow. A short freeze is not a reason to blur the picture. */
 export function watchFrameRate(seconds) {
   if (level === LEVELS.length - 1) return;
-  if (seconds > .25) return;           // the tab was in the background
-  total += seconds;
-  if (++frames < FRAMES_TO_JUDGE) return;
-  if (total / frames > SLOW_FRAME) setSharpness(LEVELS[++level]);
-  frames = total = 0;
+  frames++;
+  if (seconds > SLOW_FRAME) slowFrames++;
+  if (frames < FRAMES_TO_JUDGE) return;
+  if (slowFrames > frames / 2) setSharpness(LEVELS[++level]);
+  frames = slowFrames = 0;
 }
