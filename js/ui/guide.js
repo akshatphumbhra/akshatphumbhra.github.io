@@ -36,13 +36,15 @@ function edgePosition(stop) {
     x = point.x * view.width / 2;
     y = point.y * view.height / 2;
   }
-  const mostX = view.width / 2 - 80, mostY = view.height / 2 - (view.isSmall ? 175 : 110);
+  const mostX = view.width / 2 - (view.isSideways ? 150 : 80);      // clear of the touch buttons
+  const mostY = view.height / 2 - (view.isSmall ? 175 : 110);
   if (!isBehind && Math.abs(x) <= mostX && Math.abs(y) <= mostY) return null;
 
   const shrink = Math.min(mostX / (Math.abs(x) || 1), mostY / (Math.abs(y) || 1));
   const left = view.width / 2 + x * shrink, top = view.height / 2 - y * shrink;
-  const isOverMiniMap = !view.isSmall && left < 480;
-  return { left, top: isOverMiniMap ? Math.min(top, view.height - 230) : top };
+  const miniMap = view.isSideways ? { right: 370, height: 150 } : { right: 480, height: 230 };
+  const isOverMiniMap = !view.isSmall && left < miniMap.right;
+  return { left, top: isOverMiniMap ? Math.min(top, view.height - miniMap.height) : top };
 }
 
 export function updateGuide(position) {

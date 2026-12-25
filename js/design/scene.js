@@ -1,6 +1,6 @@
 // The stage: renderer, camera and lights.
 
-import { SMALL_SCREEN } from '../settings.js';
+import { SIDEWAYS_PHONE, SMALL_SCREEN } from '../settings.js';
 import { byId } from '../helpers/dom.js';
 import { COLORS } from './colors.js';
 
@@ -39,13 +39,14 @@ export function moveSunTo(point) {
 
 /* ---------- Size and sharpness ---------- */
 
-export const view = { width: 0, height: 0, isSmall: false };
+export const view = { width: 0, height: 0, isSmall: false, isSideways: false };
 let sharpness = 1;
 
 export function resize() {
   view.width = innerWidth;
   view.height = innerHeight;
-  view.isSmall = view.width <= SMALL_SCREEN;
+  view.isSideways = SIDEWAYS_PHONE.matches;
+  view.isSmall = view.width <= SMALL_SCREEN && !view.isSideways;
 
   const mostSharpness = Math.max(1, Math.sqrt(MOST_PIXELS / (view.width * view.height)));
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2, mostSharpness) * sharpness);

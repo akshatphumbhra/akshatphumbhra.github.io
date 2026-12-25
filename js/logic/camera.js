@@ -43,7 +43,8 @@ export function followShip(pose, seconds) {
   camera.lookAt(focus);
 
   const hasCard = !!state.openStop;
-  shift.x += ((hasCard && !view.isSmall ? view.width * .16 : 0) - shift.x) * follow;
+  const aside = view.isSideways ? .25 : .16;     // a card takes up more of a sideways phone
+  shift.x += ((hasCard && !view.isSmall ? view.width * aside : 0) - shift.x) * follow;
   shift.y += ((hasCard && view.isSmall ? view.height * .2 : 0) - shift.y) * follow;
   camera.setViewOffset(view.width, view.height, shift.x, shift.y, view.width, view.height);
   camera.updateMatrixWorld();

@@ -24,5 +24,6 @@ export const CLIMB_SPEED = { normal: 20, boost: 30, autopilot: 26 };
 
 /* Screen */
 export const SMALL_SCREEN = 760;           // keep in step with the media queries in css/
+export const SIDEWAYS_PHONE = matchMedia('(max-height: 500px) and (orientation: landscape)');  // same as css/sideways.css
 export const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;

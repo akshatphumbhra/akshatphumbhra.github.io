@@ -1,0 +1,80 @@
+/* Phones held sideways: wide but very short. Loaded last, so it wins over the small-screen rules. */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .game header {
+    justify-content: space-between;
+    padding: 10px max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  }
+
+  .game h1 {
+    padding: 11px 18px;
+    font-size: 15px;
+  }
+
+  .hud button {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .game #corner {
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 4px 14px 4px 6px;
+  }
+
+  #map {
+    width: 120px;
+    height: 93px;
+    border-radius: 16px;
+  }
+
+  #corner p,
+  #open-map,
+  #sound {
+    font-size: 14px;
+  }
+
+  .game #lift {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .game #toast {
+    top: 70px;
+  }
+
+  /* With a card open, the menu moves left and the card gets the full height on the right */
+  .game .reading h1,
+  .game .reading #corner,
+  .game .reading #lift {
+    display: none;
+  }
+
+  .game main {
+    inset: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) auto;
+    width: min(420px, 46vw);
+    transform: none;
+  }
+
+  .game article {
+    max-height: 100%;
+    padding: 20px 22px 0;
+    box-shadow: none;
+  }
+
+  .game .close {
+    top: 10px;
+    right: 10px;
+  }
+
+  .game .leave {
+    padding: 10px 0 14px;
+  }
+
+  .game .next {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
